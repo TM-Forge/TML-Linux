@@ -30,7 +30,7 @@ TML-Linux มี backend Node.js และหน้าเว็บสำหร�
 ~/TMWorks/tml/run-tml.sh
 ```
 
-ตัว launcher จะเริ่มเซิร์ฟเวอร์ Node รอ `/api/health` แล้วเปิดหน้าต่าง TMA ด้วย `--app-id TML --open-url`
+ตัว launcher จะเริ่มเซิร์ฟเวอร์ Node รอ `/api/health` แล้วเปิดหน้าต่าง TMA ด้วย `--app-id TML --size 1280x720 --open-url`
 
 ## build บน GitHub
 
