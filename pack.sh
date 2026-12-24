@@ -63,6 +63,8 @@ cp "$TMOS_SCRIPTS/app-process.cjs" "$TMOS_SCRIPTS/managed_app_lifecycle.sh" "$OU
 
 chmod +x "$OUT/run-tml.sh" "$OUT/tma"
 
+cp "$ROOT/install.sh" "$OUT/install.sh"
+chmod +x "$OUT/install.sh"
 node "$TMOS_SCRIPTS/prepare_app_bundle.cjs" "$OUT" tml "$VER"
 command -v desktop-file-validate >/dev/null && desktop-file-validate "$OUT/TML.desktop"
 
