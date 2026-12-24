@@ -55,8 +55,6 @@ workflow ของ GitHub Actions จะติดตั้ง Node.js ดึง 
 | `TML_LOG_LEVEL` | `warn` | ระดับ log |
 | `TML_DATA_DIR` | `~/.tml-launcher` | ตำแหน่งเก็บข้อมูล TML |
 | `TML_MSA_CLIENT_ID` | ไม่ได้ตั้ง | client ID ของ Microsoft Entra |
-| `TMA_BIN` | release ที่ดึงมา | ระบุตำแหน่ง shared TMA binary เอง |
-| `TMA_RELEASE_TAG` | `latest` | tag ของ TMA-Linux ที่จะดึง |
 
 ## repo ที่เกี่ยวข้อง
 
