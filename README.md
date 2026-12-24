@@ -26,7 +26,8 @@ TML-Linux มี backend Node.js และหน้าเว็บสำหร�
 ## วิธีรัน
 
 ```bash
-./run-tml.sh
+./install.sh          # ติดตั้งไปที่ ~/TMWorks/tml และแทนที่ของเดิมถ้ามีอยู่แล้ว
+~/TMWorks/tml/run-tml.sh
 ```
 
 ตัว launcher จะเริ่มเซิร์ฟเวอร์ Node รอ `/api/health` แล้วเปิดหน้าต่าง TMA ด้วย `--app-id TML --open-url`
@@ -44,7 +45,7 @@ workflow ของ GitHub Actions จะติดตั้ง Node.js ดึง 
 
 ## asset ของ release
 
-`tml-linux-<version>.tar.gz` มี bundle `tml-<version>/` ที่รันได้ ประกอบด้วย TMA runtime, `src/`, `web/`, metadata, launcher และไฟล์ desktop
+`tml-linux-<version>.tar.gz` มี bundle `tml-<version>/` ที่รันได้ ประกอบด้วย TMA runtime, `src/`, `web/`, metadata, launcher, ไฟล์ desktop และ `install.sh` สำหรับติดตั้งไปที่ `~/TMWorks/tml`
 
 ## การตั้งค่า
 
