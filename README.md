@@ -1,70 +1,71 @@
 # TML-Linux — Time Mini Launcher
 
-Minecraft launcher and instance manager for TMOS Linux.
+ตัวเปิดและจัดการ instance Minecraft สำหรับ Linux
 
-## Overview
+## ภาพรวม
 
-TML provides a Node.js backend and web UI for installing, managing and launching Minecraft Java instances. Its desktop window is opened by the shared TMA runtime fetched from the TMA-Linux release.
+TML-Linux มี backend Node.js และหน้าเว็บสำหรับติดตั้ง จัดการ และเปิด instance Minecraft Java หน้าต่างเดสก์ท็อปเปิดผ่าน shared TMA ที่ดึงจาก release ของ TMA-Linux
 
-## Features
+## ฟีเจอร์
 
-- Minecraft instance manager with bundled instances and import/export.
-- Fabric installer, Fabric API and Modrinth mod installation.
-- Java runtime detection/management and Minecraft installer.
-- Microsoft/Entra authentication provider with token store.
-- Game server management.
-- Shared TMA UI shell.
-- Runs on localhost port `8653` (`TML_PORT`).
+- จัดการ instance Minecraft พร้อม instance ในตัวและ import/export
+- ติดตั้ง Fabric, Fabric API และ mod จาก Modrinth
+- ตรวจหา/จัดการ Java runtime และติดตั้ง Minecraft
+- ระบบล็อกอิน Microsoft/Entra พร้อม token store
+- จัดการเกมเซิร์ฟเวอร์
+- ใช้ shared TMA UI shell
+- ทำงานที่ localhost พอร์ต `8653` (`TML_PORT`)
 
-## Requirements
+## ความต้องการ
 
-- Linux with a Wayland session.
-- Node.js 18.17 or newer.
-- Java runtime for Minecraft instances.
-- GitHub Actions runner for builds or the TMA-Linux release asset for local `./build.sh`.
+- Linux ที่มี Wayland session
+- Node.js 18.17 ขึ้นไป
+- Java runtime สำหรับ instance ของ Minecraft
+- GitHub Actions runner สำหรับ build หรือ release asset ของ TMA-Linux สำหรับ `./build.sh` ในเครื่อง
 
-## Run
+## วิธีรัน
 
 ```bash
 ./run-tml.sh
 ```
 
-The launcher starts the Node server, waits for `/api/health`, then opens the shared TMA window with `--app-id TML --open-url`.
+ตัว launcher จะเริ่มเซิร์ฟเวอร์ Node รอ `/api/health` แล้วเปิดหน้าต่าง TMA ด้วย `--app-id TML --open-url`
 
-## Build on GitHub
+## build บน GitHub
 
-The GitHub Actions workflow installs Node.js, fetches the latest TMA-Linux release asset automatically, packages TML around it, and publishes a release. No Chromium build runs in this repository.
+workflow ของ GitHub Actions จะติดตั้ง Node.js ดึง release asset ล่าสุดของ TMA-Linux โดยอัตโนมัติ แพ็ก TML รอบ runtime นั้น แล้ว สร้าง release ไม่มีการ build Chromium ใน repo นี้
 
-- Repository: `https://github.com/TMOS-Ecosystem/TML-Linux`
-- Workflow: `.github/workflows/build-release.yml`
-- Trigger: `workflow_dispatch` or a `v*` tag push.
-- Output asset: `tml-linux-<version>.tar.gz` (+ `.sha256`).
+- repository: `https://github.com/TM-Gamine/TML-Linux`
+- workflow: `.github/workflows/build-release.yml`
+- trigger: `workflow_dispatch` หรือ push tag `v*`
+- asset ที่ได้: `tml-linux-<version>.tar.gz` พร้อม `.sha256`
 
-Local equivalent: `./build.sh` fetches TMA from the TMA-Linux release when no staged TMA binary is present.
+ในเครื่องสามารถใช้ `./build.sh` ซึ่งจะดึง TMA จาก release ของ TMA-Linux เมื่อไม่มี staged TMA binary
 
-## Release assets
+## asset ของ release
 
-`tml-linux-<version>.tar.gz` contains the runnable `tml-<version>/` bundle with TMA runtime, `src/`, `web/`, bundle metadata, launcher and desktop entry.
+`tml-linux-<version>.tar.gz` มี bundle `tml-<version>/` ที่รันได้ ประกอบด้วย TMA runtime, `src/`, `web/`, metadata, launcher และไฟล์ desktop
 
-## Configuration
+## การตั้งค่า
 
-| Variable | Default | Description |
+| ตัวแปร | ค่าเริ่มต้น | คำอธิบาย |
 |---|---|---|
-| `TML_PORT` | `8653` | HTTP port for the TML server. |
-| `TML_LOG_LEVEL` | `warn` | Log level. |
-| `TML_DATA_DIR` | `~/.tml-launcher` | Persistent TML data root. |
-| `TML_MSA_CLIENT_ID` | unset | Microsoft Entra application client ID. |
-| `TMA_BIN` | fetched release | Override the shared TMA binary path. |
-| `TMA_RELEASE_TAG` | `latest` | TMA-Linux release tag to fetch. |
+| `TML_PORT` | `8653` | พอร์ต HTTP ของเซิร์ฟเวอร์ TML |
+| `TML_LOG_LEVEL` | `warn` | ระดับ log |
+| `TML_DATA_DIR` | `~/.tml-launcher` | ตำแหน่งเก็บข้อมูล TML |
+| `TML_MSA_CLIENT_ID` | ไม่ได้ตั้ง | client ID ของ Microsoft Entra |
+| `TMA_BIN` | release ที่ดึงมา | ระบุตำแหน่ง shared TMA binary เอง |
+| `TMA_RELEASE_TAG` | `latest` | tag ของ TMA-Linux ที่จะดึง |
 
-## Related repositories
+## repo ที่เกี่ยวข้อง
 
-- [TMA-Linux](https://github.com/TMOS-Ecosystem/TMA-Linux)
-- [TMB-Linux](https://github.com/TMOS-Ecosystem/TMB-Linux)
-- [TMG-Linux](https://github.com/TMOS-Ecosystem/TMG-Linux)
-- [TMS-Linux](https://github.com/TMOS-Ecosystem/TMS-Linux)
-- [TMSystem](https://github.com/TMOS-Ecosystem/TMSystem)
+- [TMA-Linux](https://github.com/TM-Gamine/TMA-Linux)
+- [TMA-Windows](https://github.com/TM-Gamine/TMA-Windows)
+- [TMB-Linux](https://github.com/TM-Gamine/TMB-Linux)
+- [TMG-Linux](https://github.com/TM-Gamine/TMG-Linux)
+- [TMS-Linux](https://github.com/TM-Gamine/TMS-Linux)
+- [TMSystem](https://github.com/TM-Gamine/TMSystem)
 
-## License
+## สัญญาอนุญาต
 
-GPL-3.0-or-later. See [LICENSE](LICENSE).
+GPL-3.0-or-later ดูรายละเอียดได้ที่ [LICENSE](LICENSE)
