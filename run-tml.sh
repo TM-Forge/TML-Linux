@@ -24,6 +24,7 @@ APP="$ROOT/tma"
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 log() { printf '==> %s\n' "$*"; }
 
+command -v node >/dev/null 2>&1 || die "node is not installed — install Node.js 18.17 or newer first"
 [[ -x "$APP" ]] || die "shared TMA runtime not found (expected $ROOT/tma); run pack.sh first"
 [[ -n "${WAYLAND_DISPLAY:-}" ]] || die "WAYLAND_DISPLAY is not set; the TML app needs a Wayland session"
 APP_ID=tml
@@ -51,7 +52,7 @@ if health; then
   printf 'TML server already running on %s — reusing it.\n' "$BASE"
 else
   printf 'Starting the TML server on %s ...\n' "$BASE"
-  node --experimental-default-type=module "$ROOT/src/index.js" 9>&- &
+  node "$ROOT/src/index.js" 9>&- &
   NODE_PID=$!
   for _ in $(seq 1 150); do
     if health; then break; fi

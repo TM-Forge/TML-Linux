@@ -75,4 +75,4 @@ printf '\n  folder    %s  (%s)\n' "$OUT"   "$(du -sh --apparent-size "$OUT" | cu
 printf '  tarball   %s  (%s)\n' "$DIST/$NAME.tar.gz" "$(du -sh "$DIST/$NAME.tar.gz" | cut -f1)"
 printf '\nOn the other machine:\n'
 printf '  1. untar, then run:      ./run-tml.sh\n'
-printf '  2. desktop launcher is ready for /opt/tmos/apps/tml/\n'
+printf '  2. run ./install.sh to install ~/TMWorks/tml and its desktop entry\n'
