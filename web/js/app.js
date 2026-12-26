@@ -5079,7 +5079,11 @@ function modIcon(hit) {
   img.loading = 'lazy';
   img.decoding = 'async';
   img.referrerPolicy = 'no-referrer';
-  img.src = hit.iconUrl;
+  // TMA's network allowlist only permits localhost, so Modrinth icons are
+  // fetched through the local TML server instead of cdn.modrinth.com directly.
+  img.src = String(hit.iconUrl).startsWith('https://cdn.modrinth.com/')
+    ? `/api/modrinth/icon?url=${encodeURIComponent(hit.iconUrl)}`
+    : hit.iconUrl;
   img.addEventListener('error', () => img.replaceWith(fallback), { once: true });
   return img;
 }

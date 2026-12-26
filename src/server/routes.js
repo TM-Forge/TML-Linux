@@ -23,6 +23,7 @@ import { validateRuntimeName } from '../java/runtimes.js';
 import { safeVersionId } from '../minecraft/versions.js';
 import { createMinecraftApi } from '../minecraft/api.js';
 import { createSkinService, SKIN_DEFAULT_VARIANT } from '../minecraft/skin.js';
+import { fetchModrinthIcon } from '../modrinth/icon.js';
 
 const startedAt = Date.now();
 
@@ -1134,6 +1135,7 @@ export function createApiRouter({
   fabric = null,
   java = null,
   skin = null,
+  modrinthIcon = fetchModrinthIcon,
 }) {
   const router = createRouter();
   const mc = minecraft ?? createMinecraftApi({ config, logger });
@@ -1166,6 +1168,15 @@ export function createApiRouter({
   }
 
   if (modrinth) {
+    router.get('/api/modrinth/icon', async ({ query, res }) => {
+      const icon = await modrinthIcon(query.get('url') ?? '');
+      res.statusCode = 200;
+      res.setHeader('Content-Type', icon.contentType);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('Content-Length', icon.body.length);
+      res.end(icon.body);
+    });
+
     router.get('/api/modrinth/search', async ({ query }) => {
       const q = query.get('q') ?? '';
       const limitRaw = query.get('limit');
