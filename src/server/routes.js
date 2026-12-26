@@ -32,6 +32,7 @@ const STAGING_MAX_AGE_MS = 60 * 60 * 1000;
 const STAGED_TOKEN_RE = /^[a-f0-9]{32}$/;
 const AUTH_WAIT_TIMEOUT_MS = 4 * 60 * 1000;
 const AUTH_DEVICE_MAX = 32;
+const MODRINTH_PAGE_TYPES = Object.freeze({ mods: 'mod', resourcepacks: 'resourcepack', shaderpacks: 'shader' });
 const SEARCH_DEFAULT_LIMIT = 12;
 const VERSIONS_DEFAULT_LIMIT = 20;
 // ไม่กรอง game/loader (เช่น browse resource pack ทุกเวอร์ชี) → คืนให้ครบเท่าที่ Modrinth ให้ (สูงสุด 100)
@@ -1136,6 +1137,7 @@ export function createApiRouter({
   java = null,
   skin = null,
   modrinthIcon = fetchModrinthIcon,
+  openExternal = null,
 }) {
   const router = createRouter();
   const mc = minecraft ?? createMinecraftApi({ config, logger });
@@ -1157,6 +1159,39 @@ export function createApiRouter({
     registerAuthRoutes(router, config, logger, auth, account);
     registerSkinRoutes(router, config, logger, account, skinApi);
   }
+
+  async function openInDefaultBrowser(url) {
+    if (typeof openExternal === 'function') {
+      await openExternal(url);
+      return;
+    }
+    await new Promise((resolve, reject) => {
+      const opener = spawn('xdg-open', [url], { detached: true, stdio: 'ignore' });
+      opener.once('error', reject);
+      opener.once('spawn', () => {
+        opener.unref();
+        resolve();
+      });
+    });
+  }
+
+  router.post('/api/modrinth/open', async ({ body }) => {
+    const projectId = typeof body?.projectId === 'string' ? body.projectId.trim() : '';
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(projectId)) {
+      throw new ValidationError('Invalid Modrinth project id', { code: 'INVALID_MODRINTH_PROJECT' });
+    }
+    const kind = body?.kind ?? 'mods';
+    const pageType = MODRINTH_PAGE_TYPES[kind];
+    if (!pageType) {
+      throw new ValidationError('Invalid Modrinth project kind', {
+        code: 'INVALID_MODRINTH_KIND',
+        details: { kind: String(kind), known: Object.keys(MODRINTH_PAGE_TYPES) },
+      });
+    }
+    const url = `https://modrinth.com/${pageType}/${encodeURIComponent(projectId)}`;
+    await openInDefaultBrowser(url);
+    return { body: { opened: true, url } };
+  });
 
   if (instance && instance.manager) {
     registerInstanceRoutes(router, config, logger, instance, {

@@ -2643,22 +2643,25 @@ function appendModSideWarning(row, project, side = currentModSide()) {
   row.appendChild(note);
 }
 
+async function openModrinthProject(projectId, kind) {
+  try {
+    await postJson('/api/modrinth/open', { projectId, kind });
+  } catch (err) {
+    toast(`Could not open Modrinth: ${err.message}`);
+  }
+}
+
 function modrinthProjectButton(projectId, kind) {
+  const button = makeText('button', 'btn btn-small modrinth-project-btn', 'Modrinth');
+  button.type = 'button';
   if (!projectId) {
-    const button = makeText('button', 'btn btn-small modrinth-project-btn', 'Modrinth');
-    button.type = 'button';
     button.disabled = true;
     button.title = 'This file has not been identified on Modrinth';
     return button;
   }
-
-  const projectType = kind === 'mods' ? 'mod' : kind === 'shaderpacks' ? 'shader' : 'resourcepack';
-  const link = makeText('a', 'btn btn-small modrinth-project-btn', 'Modrinth');
-  link.href = `https://modrinth.com/${projectType}/${encodeURIComponent(projectId)}`;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  link.title = 'Open this project page on Modrinth in TML';
-  return link;
+  button.title = 'Open this project page on Modrinth in your default browser';
+  button.addEventListener('click', () => openModrinthProject(projectId, kind));
+  return button;
 }
 
 const installedProjectInfoJobs = new Map();

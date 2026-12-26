@@ -100,11 +100,19 @@ let server;
 let port;
 let dataDir;
 let modrinth;
+const openedUrls = [];
 
-function request(pathname) {
+function request(pathname, { method = 'GET', body = null } = {}) {
+  const payload = body === null ? null : JSON.stringify(body);
   return new Promise((resolve, reject) => {
     const req = http.request(
-      { host: '127.0.0.1', port, path: pathname, method: 'GET', headers: { accept: 'application/json' } },
+      {
+        host: '127.0.0.1', port, path: pathname, method,
+        headers: {
+          accept: 'application/json',
+          ...(payload === null ? {} : { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) }),
+        },
+      },
       (res) => {
         const chunks = [];
         res.on('data', (chunk) => chunks.push(chunk));
@@ -121,6 +129,7 @@ function request(pathname) {
       }
     );
     req.on('error', reject);
+    if (payload !== null) req.write(payload);
     req.end();
   });
 }
@@ -131,7 +140,7 @@ before(async () => {
   const logger = createLogger({ level: 'silent' });
 
   modrinth = createFakeModrinth();
-  const router = createApiRouter({ config, logger, modrinth, fabric: fakeFabric });
+  const router = createApiRouter({ config, logger, modrinth, fabric: fakeFabric, openExternal: async (url) => { openedUrls.push(url); } });
   server = createTmlServer({ config, logger, router });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
@@ -270,6 +279,33 @@ test('versions endpoint forwards game and loader filters and maps files', async 
     limit: 20,
     gameVersions: ['26.2'],
   });
+});
+
+test('modrinth open endpoint launches the project page in the default browser', async () => {
+  openedUrls.length = 0;
+  for (const [kind, expected] of [
+    ['mods', 'https://modrinth.com/mod/sodium'],
+    ['resourcepacks', 'https://modrinth.com/resourcepack/faithful'],
+    ['shaderpacks', 'https://modrinth.com/shader/complementary'],
+  ]) {
+    const id = expected.split('/').pop();
+    const res = await request('/api/modrinth/open', { method: 'POST', body: { projectId: id, kind } });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.json, { opened: true, url: expected });
+  }
+  assert.deepEqual(openedUrls, [
+    'https://modrinth.com/mod/sodium',
+    'https://modrinth.com/resourcepack/faithful',
+    'https://modrinth.com/shader/complementary',
+  ]);
+  const defaultKind = await request('/api/modrinth/open', { method: 'POST', body: { projectId: 'AANobbMI' } });
+  assert.equal(defaultKind.status, 200);
+  assert.equal(defaultKind.json.url, 'https://modrinth.com/mod/AANobbMI');
+  for (const body of [{ projectId: '../evil', kind: 'mods' }, { projectId: 'ok', kind: 'plugin' }, { projectId: '', kind: 'mods' }]) {
+    const bad = await request('/api/modrinth/open', { method: 'POST', body });
+    assert.equal(bad.status, 400);
+  }
+  assert.equal(openedUrls.length, 4);
 });
 
 test('fabric loader endpoint maps the meta list', async () => {
