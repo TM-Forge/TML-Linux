@@ -521,8 +521,16 @@ test('server start installs files on demand and streams the console', async () =
   await waitForPhase('srv1', 'running');
   const status = await request('/api/servers/srv1/status');
   assert.equal(status.json.running, true);
+  assert.equal(status.json.phase, 'running');
   assert.equal(status.json.installed, true);
   assert.equal(status.json.eulaAccepted, true);
+  const detail = await request('/api/servers/srv1');
+  assert.equal(detail.json.server.running, true);
+  assert.equal(detail.json.server.phase, 'running');
+  assert.equal(detail.json.server.busy, false);
+  const instanceDetail = await request('/api/instances/srv1');
+  assert.equal(instanceDetail.json.instance.running, true);
+  assert.equal(instanceDetail.json.instance.phase, 'running');
 
   const consoleRes = await request('/api/servers/srv1/console?since=0');
   assert.equal(consoleRes.status, 200);

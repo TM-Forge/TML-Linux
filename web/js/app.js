@@ -1230,8 +1230,8 @@ function renderInstanceDetail() {
       installed: instance.installed,
       eulaAccepted: instance.eulaAccepted,
       port: instance.port,
-      busy: false,
-      phase: instance.running ? 'starting' : 'idle',
+      busy: instance.busy === true,
+      phase: instance.phase ?? (instance.running ? 'starting' : 'idle'),
     });
   }
 

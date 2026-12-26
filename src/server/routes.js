@@ -404,6 +404,9 @@ function registerInstanceRoutes(router, config, logger, instance, session = null
       eulaAccepted: isServer ? status.eulaAccepted === true : meta.eulaAccepted === true,
       installed,
       running: status.running,
+      // Server phase/busy come from the gameserver so the detail poll never
+      // rewrites a running server as "Starting…" between console polls.
+      ...(isServer ? { phase: status.phase ?? (status.running ? 'starting' : 'idle'), busy: status.busy === true } : {}),
       pid: status.pid,
       sessionSeconds: status.sessionSeconds,
       playSeconds: meta.playSeconds ?? 0,
