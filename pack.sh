@@ -67,7 +67,7 @@ cp "$ROOT/install.sh" "$OUT/install.sh"
 chmod +x "$OUT/install.sh"
 SETUP_TEMPLATE="$("$ROOT/scripts/fetch_tmr_setup.sh")"
 node "$ROOT/scripts/build-bundle-setup.cjs" --template "$SETUP_TEMPLATE" --out "$OUT/setup" \
-  --name tml --title TML --version "$VER" --app-id tml --launcher run-tml.sh \
+  --name TML --title TML --version "$VER" --app-id tml --launcher run-tml.sh \
   --desktop-file TML.desktop --icon-file favicon.svg --icon-rgba "$ROOT/packaging/setup-icon.rgba"
 chmod +x "$OUT/setup"
 [[ -x "$OUT/setup" ]] || die "bundle setup binary is missing"
@@ -81,4 +81,4 @@ printf '\n  folder    %s  (%s)\n' "$OUT"   "$(du -sh --apparent-size "$OUT" | cu
 printf '  tarball   %s  (%s)\n' "$DIST/$NAME.tar.gz" "$(du -sh "$DIST/$NAME.tar.gz" | cut -f1)"
 printf '\nOn the other machine:\n'
 printf '  1. untar, then run:      ./run-tml.sh\n'
-printf '  2. run ./install.sh to install ~/TM-Forge/tml and its desktop entry\n'
+printf '  2. run ./install.sh to install ~/TM-Forge/TML and its desktop entry\n'
