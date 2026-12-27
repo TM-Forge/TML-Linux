@@ -14,6 +14,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck disable=SC1091
+source "$ROOT/scripts/build-settings.sh"
 REPO_ROOT="$(cd -- "$ROOT/../.." && pwd)"
 [[ -d "$REPO_ROOT/App/TMA" ]] || REPO_ROOT="$ROOT"
 TMOS_SCRIPTS="$ROOT/scripts"
@@ -27,7 +29,7 @@ tma_plan_singleton "action-${BASHPID}-update" 'TML UPDATE'
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 command -v node >/dev/null || die "node is required to read the version"
-VER="$(cat "$ROOT/APP_VERSION")"
+VER="$APP_VERSION"
 DIST="$APP_OUTPUT_DIR"
 OUT="$DIST/tml-$VER"
 
@@ -39,7 +41,8 @@ rm -rf "$OUT/src" "$OUT/web" "$OUT/bundled-instances" "$OUT/bundled-paper"
 cp -a "$ROOT/src"        "$OUT/src"
 cp -a "$ROOT/web"        "$OUT/web"
 cp -a "$ROOT/bundled-instances" "$OUT/bundled-instances"
-cp "$ROOT/APP_VERSION"  "$OUT/APP_VERSION"
+printf '%s\n' "$VER" > "$OUT/APP_VERSION"
+cp "$ROOT/build-settings.conf" "$OUT/build-settings.conf"
 cp "$ROOT/run-tml.sh"    "$OUT/run-tml.sh"
 cp "$ROOT/TML.desktop"   "$OUT/TML.desktop"
 cp "$ROOT/web/favicon.svg" "$OUT/favicon.svg"

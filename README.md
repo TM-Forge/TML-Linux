@@ -24,6 +24,16 @@ TML-Linux มี backend Node.js และหน้าเว็บสำหร�
 - Java runtime สำหรับ instance ของ Minecraft
 - GitHub Actions runner สำหรับ build หรือ release asset ของ TMA-Linux สำหรับ `./build.sh` ในเครื่อง
 
+## ตั้งเวอร์ชัน (build-settings.conf)
+
+แก้เวอร์ชันทั้งหมดได้ที่ไฟล์ `build-settings.conf` หน้า root ของ repo ก่อน `./build.sh` / `./pack.sh` / `./update.sh`:
+
+- `APP_VERSION` — เวอร์ชันของ TML (ชื่อ bundle/tarball/release)
+- `TMR_VERSION` — release ของ TMG-Runtime ที่ใช้เป็น setup installer template
+- `TMA_VERSION` — release ของ TMA-Linux (`latest` หรือ `vX.Y.Z`)
+
+ค่าใน `build-settings.conf` ถูกคัดลอกเข้า bundle และใช้ตอน build/update โดยตรง (override ชั่วคราวได้ด้วย env ชื่อเดียวกับ key) legacy files อย่าง `APP_VERSION`/`TMR_VERSION` ยังอยู่ใน repo เพื่อความเข้ากันได้
+
 ## วิธีรัน
 
 ```bash

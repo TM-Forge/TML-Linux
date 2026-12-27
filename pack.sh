@@ -17,6 +17,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck disable=SC1091
+source "$ROOT/scripts/build-settings.sh"
 REPO_ROOT="$(cd -- "$ROOT/../.." && pwd)"
 [[ -d "$REPO_ROOT/App/TMA" ]] || REPO_ROOT="$ROOT"
 TMOS_SCRIPTS="$ROOT/scripts"
@@ -37,7 +39,7 @@ APP_SRC="$(tma_shared_stage_dir "$REPO_ROOT")" || \
 
 command -v node >/dev/null || die "node is required to read the version"
 
-VER="$(cat "$ROOT/APP_VERSION")"
+VER="$APP_VERSION"
 NAME="tml-$VER"
 DIST="$APP_OUTPUT_DIR"
 OUT="$DIST/$NAME"
@@ -55,7 +57,8 @@ rm -f "$OUT/content_shell.log"
 cp -a "$ROOT/src" "$OUT/src"
 cp -a "$ROOT/web" "$OUT/web"
 if [[ -d "$ROOT/bundled-instances" ]]; then cp -a "$ROOT/bundled-instances" "$OUT/bundled-instances"; fi
-cp "$ROOT/APP_VERSION" "$OUT/APP_VERSION"
+printf '%s\n' "$VER" > "$OUT/APP_VERSION"
+cp "$ROOT/build-settings.conf" "$OUT/build-settings.conf"
 cp "$ROOT/run-tml.sh"   "$OUT/run-tml.sh"
 cp "$ROOT/TML.desktop"  "$OUT/TML.desktop"
 cp "$ROOT/web/favicon.svg" "$OUT/favicon.svg"

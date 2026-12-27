@@ -34,7 +34,7 @@ jobs:
       - name: Package release asset
         run: |
           set -euo pipefail
-          VERSION="$(tr -d '[:space:]' < APP_VERSION)"
+          VERSION="$(bash -c 'source scripts/build-settings.sh; printf "%s" "$APP_VERSION"' )"
           SRC="$TMOS_APP_OUTPUT_ROOT/TML/tml-$VERSION.tar.gz"
           [[ -s "$SRC" ]] || { echo "TML package missing: $SRC" >&2; exit 1; }
           cp "$SRC" "tml-linux-$VERSION.tar.gz"
