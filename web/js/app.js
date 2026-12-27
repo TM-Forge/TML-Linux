@@ -2577,8 +2577,17 @@ function currentModTag() {
   return currentModSide();
 }
 
+function modHasSingleplayerTag(project) {
+  return Array.isArray(project?.categories) && project.categories.some((tag) => String(tag).toLowerCase() === 'singleplayer');
+}
+
+function modSupportsSingleplayer(project) {
+  return modSupportsSide(project, 'client') || modHasSingleplayerTag(project);
+}
+
 function modMatchesTag(project, tag) {
   if (!tag || tag === 'all') return true;
+  if (tag === 'client') return modSupportsSide(project, 'client') || modHasSingleplayerTag(project);
   return modSupportsSide(project, tag);
 }
 
@@ -2593,7 +2602,9 @@ function modSideWarning(project, side = currentModSide()) {
 }
 
 function modSideLabel(project) {
-  return ['client', 'server'].filter((side) => modSupportsSide(project, side)).map((side) => side.toUpperCase()).join(' + ');
+  const tags = ['client', 'server'].filter((side) => modSupportsSide(project, side)).map((side) => side.toUpperCase());
+  if (modSupportsSingleplayer(project)) tags.push('SINGLEPLAYER');
+  return tags.join(' + ');
 }
 
 const projectInfoQueue = [];

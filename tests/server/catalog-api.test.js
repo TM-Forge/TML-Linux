@@ -242,7 +242,7 @@ test('search supports client, singleplayer and tag alias environment facets', as
   assert.equal(client.json.side, 'client');
   assert.deepEqual(modrinth.calls.search.at(-1).options.facets, [
     ['project_type:mod'],
-    ['client_side:required', 'client_side:optional'],
+    ['client_side:required', 'client_side:optional', 'categories:singleplayer'],
   ]);
 
   const single = await request('/api/modrinth/search?q=sodium&type=mod&side=singleplayer');
@@ -258,7 +258,7 @@ test('search supports client, singleplayer and tag alias environment facets', as
   assert.equal(tagAlias.json.side, 'client');
   assert.deepEqual(modrinth.calls.search.at(-1).options.facets, [
     ['project_type:mod'],
-    ['client_side:required', 'client_side:optional'],
+    ['client_side:required', 'client_side:optional', 'categories:singleplayer'],
   ]);
 
   const multi = await request('/api/modrinth/search?q=sodium&type=mod&tag=client,singleplayer');
@@ -266,7 +266,7 @@ test('search supports client, singleplayer and tag alias environment facets', as
   assert.equal(multi.json.side, 'client,singleplayer');
   assert.deepEqual(modrinth.calls.search.at(-1).options.facets, [
     ['project_type:mod'],
-    ['client_side:required', 'client_side:optional', 'server_side:required', 'server_side:optional'],
+    ['client_side:required', 'client_side:optional', 'categories:singleplayer', 'server_side:required', 'server_side:optional'],
   ]);
 
   const all = await request('/api/modrinth/search?q=sodium&type=mod&tag=all');

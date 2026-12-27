@@ -1271,7 +1271,7 @@ export function createApiRouter({
           for (const value of values) if (!sideFacets.includes(value)) sideFacets.push(value);
         };
         for (const token of sideSelected) {
-          if (token === 'client') addSideFacets('client_side:required', 'client_side:optional');
+          if (token === 'client') addSideFacets('client_side:required', 'client_side:optional', 'categories:singleplayer');
           else if (token === 'server') addSideFacets('server_side:required', 'server_side:optional');
           else if (token === 'singleplayer') addSideFacets(
             'client_side:required', 'client_side:optional', 'server_side:required', 'server_side:optional'
