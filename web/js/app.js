@@ -2574,7 +2574,10 @@ function currentModSide() {
 }
 
 function currentModTag() {
-  return currentModSide();
+  // A client instance can run singleplayer worlds, which include the
+  // integrated server. Search must therefore include both client-side and
+  // server-side mods (e.g. C2ME OpenCL, whose Modrinth environment is Server).
+  return instancesState.detail?.type === 'server' ? 'server' : 'singleplayer';
 }
 
 function modHasSingleplayerTag(project) {
@@ -2582,11 +2585,12 @@ function modHasSingleplayerTag(project) {
 }
 
 function modSupportsSingleplayer(project) {
-  return modSupportsSide(project, 'client') || modHasSingleplayerTag(project);
+  return modSupportsSide(project, 'client') || modSupportsSide(project, 'server') || modHasSingleplayerTag(project);
 }
 
 function modMatchesTag(project, tag) {
   if (!tag || tag === 'all') return true;
+  if (tag === 'singleplayer') return modSupportsSingleplayer(project);
   if (tag === 'client') return modSupportsSide(project, 'client') || modHasSingleplayerTag(project);
   return modSupportsSide(project, tag);
 }
@@ -2595,9 +2599,8 @@ function modSideWarning(project, side = currentModSide()) {
   if (side === 'server' && modSupportsSide(project, 'client') && modSideValue(project, 'server') === 'unsupported') {
     return 'Client-only mod detected in a server. It may not work here.';
   }
-  if (side === 'client' && modSupportsSide(project, 'server') && modSideValue(project, 'client') === 'unsupported') {
-    return 'Server-only mod detected in a client. It may not work here.';
-  }
+  // Client instances include singleplayer's integrated server, so server-only
+  // mods are valid there and must not be flagged as a client mismatch.
   return '';
 }
 
