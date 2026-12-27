@@ -47,6 +47,12 @@ cp "$ROOT/run-tml.sh"    "$OUT/run-tml.sh"
 cp "$ROOT/TML.desktop"   "$OUT/TML.desktop"
 cp "$ROOT/web/favicon.svg" "$OUT/favicon.svg"
 
+SETUP_TEMPLATE="$("$ROOT/scripts/fetch_tmr_setup.sh")"
+node "$ROOT/scripts/build-bundle-setup.cjs" --template "$SETUP_TEMPLATE" --out "$OUT/setup" \
+  --name TML --title TML --version "$VER" --app-id tml --launcher run-tml.sh \
+  --desktop-file TML.desktop --icon-file favicon.svg --icon-rgba "$ROOT/packaging/setup-icon.rgba"
+chmod +x "$OUT/setup"
+
 chmod +x "$OUT/run-tml.sh"
 
 node "$TMOS_SCRIPTS/prepare_app_bundle.cjs" "$OUT" tml "$VER"
