@@ -21,16 +21,16 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$ROOT/scripts/build-settings.sh"
 REPO_ROOT="$(cd -- "$ROOT/../.." && pwd)"
 [[ -d "$REPO_ROOT/App/TMA" ]] || REPO_ROOT="$ROOT"
-TMOS_SCRIPTS="$ROOT/scripts"
-[[ -f "$TMOS_SCRIPTS/tma_ui.sh" ]] || TMOS_SCRIPTS="$REPO_ROOT/App/TMA/scripts"
-source "$TMOS_SCRIPTS/tma_ui.sh"
-APP_OUTPUT_DIR="$(tmos_app_output_dir "$ROOT")"
+TMFORGE_SCRIPTS="$ROOT/scripts"
+[[ -f "$TMFORGE_SCRIPTS/tma_ui.sh" ]] || TMFORGE_SCRIPTS="$REPO_ROOT/App/TMA/scripts"
+source "$TMFORGE_SCRIPTS/tma_ui.sh"
+APP_OUTPUT_DIR="$(tmforge_app_output_dir "$ROOT")"
 tma_ui_bootstrap 'TML PACK' "$REPO_ROOT" "$ROOT/pack.log" "$0" "$@"
 tma_ui_begin 'TML PACK'
 tma_plan_singleton "action-${BASHPID}-pack" 'TML PACK'
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-source "$TMOS_SCRIPTS/tma_shared.sh"
+source "$TMFORGE_SCRIPTS/tma_shared.sh"
 tma_shared_ensure "$REPO_ROOT" >/dev/null || \
   die "shared TMA runtime is unavailable — publish a TMA-Linux release first"
 APP_SRC="$(tma_shared_stage_dir "$REPO_ROOT")" || \
@@ -62,7 +62,7 @@ cp "$ROOT/build-settings.conf" "$OUT/build-settings.conf"
 cp "$ROOT/run-tml.sh"   "$OUT/run-tml.sh"
 cp "$ROOT/TML.desktop"  "$OUT/TML.desktop"
 cp "$ROOT/web/favicon.svg" "$OUT/favicon.svg"
-cp "$TMOS_SCRIPTS/app-process.cjs" "$TMOS_SCRIPTS/managed_app_lifecycle.sh" "$OUT/"
+cp "$TMFORGE_SCRIPTS/app-process.cjs" "$TMFORGE_SCRIPTS/managed_app_lifecycle.sh" "$OUT/"
 
 chmod +x "$OUT/run-tml.sh" "$OUT/tma"
 
@@ -74,7 +74,7 @@ node "$ROOT/scripts/build-bundle-setup.cjs" --template "$SETUP_TEMPLATE" --out "
   --desktop-file TML.desktop --icon-file favicon.svg --icon-rgba "$ROOT/packaging/setup-icon.rgba"
 chmod +x "$OUT/setup"
 [[ -x "$OUT/setup" ]] || die "bundle setup binary is missing"
-node "$TMOS_SCRIPTS/prepare_app_bundle.cjs" "$OUT" tml "$VER"
+node "$TMFORGE_SCRIPTS/prepare_app_bundle.cjs" "$OUT" tml "$VER"
 command -v desktop-file-validate >/dev/null && desktop-file-validate "$OUT/TML.desktop"
 
 # --- tarball for moving -----------------------------------------------------

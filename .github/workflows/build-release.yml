@@ -11,11 +11,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      TMOS_CLI_SESSION: '1'
-      TMOS_SOURCE_ROOT: ${{ github.workspace }}
-      TMOS_DATA_ROOT: ${{ github.workspace }}/.tmos-ci/TMOS-data
-      TMOS_APP_WORK_ROOT: ${{ github.workspace }}/.tmos-ci/TMOS-data/work/apps
-      TMOS_APP_OUTPUT_ROOT: ${{ github.workspace }}/.tmos-ci/TMOS-data/output/apps
+      TMFORGE_CLI_SESSION: '1'
+      TMFORGE_SOURCE_ROOT: ${{ github.workspace }}
+      TMFORGE_DATA_ROOT: ${{ github.workspace }}/.tmforge-ci/tmforge-data
+      TMFORGE_APP_WORK_ROOT: ${{ github.workspace }}/.tmforge-ci/tmforge-data/work/apps
+      TMFORGE_APP_OUTPUT_ROOT: ${{ github.workspace }}/.tmforge-ci/tmforge-data/output/apps
       GITHUB_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout TML-Linux
@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="$(bash -c 'source scripts/build-settings.sh; printf "%s" "$APP_VERSION"' )"
-          SRC="$TMOS_APP_OUTPUT_ROOT/TML/tml-$VERSION.tar.gz"
+          SRC="$TMFORGE_APP_OUTPUT_ROOT/TML/tml-$VERSION.tar.gz"
           [[ -s "$SRC" ]] || { echo "TML package missing: $SRC" >&2; exit 1; }
           cp "$SRC" "tml-linux-$VERSION.tar.gz"
           sha256sum "tml-linux-$VERSION.tar.gz" > "tml-linux-$VERSION.tar.gz.sha256"
