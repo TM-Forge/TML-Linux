@@ -1226,10 +1226,12 @@ export function createApiRouter({
       const typeRaw = query.get('type');
       const gameRaw = query.get('game');
       const loaderRaw = query.get('loader');
-      const sideRaw = query.get('side');
+      const sideRaw = query.get('side') ?? query.get('tag') ?? '';
       const SEARCH_PROJECT_TYPES = ['mod', 'resourcepack', 'shader'];
       const SEARCH_LOADERS = ['fabric', 'forge', 'neoforge', 'quilt'];
-      const SEARCH_SIDES = ['client', 'server'];
+      const SEARCH_SIDES = ['client', 'server', 'singleplayer'];
+      const sideTokens = [...new Set(String(sideRaw).split(',').map((value) => value.trim().toLowerCase()).filter(Boolean))];
+      const sideSelected = sideTokens.filter((value) => value !== 'all');
       if (typeRaw !== null && typeRaw !== '') {
         if (!SEARCH_PROJECT_TYPES.includes(typeRaw)) {
           throw new ValidationError(`Field "type" must be one of: ${SEARCH_PROJECT_TYPES.join(', ')}`, {
@@ -1249,11 +1251,13 @@ export function createApiRouter({
           details: { field: 'loader', known: SEARCH_LOADERS },
         });
       }
-      if (sideRaw !== null && sideRaw !== '' && !SEARCH_SIDES.includes(sideRaw)) {
-        throw new ValidationError(`Field "side" must be one of: ${SEARCH_SIDES.join(', ')}`, {
-          code: 'INVALID_SEARCH_SIDE',
-          details: { field: 'side', known: SEARCH_SIDES },
-        });
+      for (const token of sideSelected) {
+        if (!SEARCH_SIDES.includes(token)) {
+          throw new ValidationError(`Field "side" must be one of: ${SEARCH_SIDES.join(', ')}`, {
+            code: 'INVALID_SEARCH_SIDE',
+            details: { field: 'side', known: SEARCH_SIDES },
+          });
+        }
       }
 
       const facets = [];
@@ -1261,7 +1265,21 @@ export function createApiRouter({
       if (gameRaw) facets.push([`versions:${gameRaw}`]);
       if (loaderRaw) facets.push([`categories:${loaderRaw}`]);
       // Modrinth OR-groups: a hit matches if any facet in the inner array matches.
-      if (sideRaw) facets.push([`${sideRaw}_side:required`, `${sideRaw}_side:optional`]);
+      if (sideSelected.length) {
+        const sideFacets = [];
+        const addSideFacets = (...values) => {
+          for (const value of values) if (!sideFacets.includes(value)) sideFacets.push(value);
+        };
+        for (const token of sideSelected) {
+          if (token === 'client') addSideFacets('client_side:required', 'client_side:optional');
+          else if (token === 'server') addSideFacets('server_side:required', 'server_side:optional');
+          else if (token === 'singleplayer') addSideFacets(
+            'client_side:required', 'client_side:optional', 'server_side:required', 'server_side:optional'
+          );
+        }
+        facets.push(sideFacets);
+      }
+      const sideValue = sideSelected.length ? sideSelected.join(',') : null;
 
       const searchOptions = { limit, offset, index };
       if (facets.length) searchOptions.facets = facets;
@@ -1272,7 +1290,8 @@ export function createApiRouter({
           type: typeRaw !== null && typeRaw !== '' ? typeRaw : null,
           gameVersion: gameRaw || null,
           loader: loaderRaw || null,
-          side: sideRaw || null,
+          side: sideValue,
+          tag: sideValue,
           total: result.totalHits,
           offset: result.offset,
           limit: result.limit,

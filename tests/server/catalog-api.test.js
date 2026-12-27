@@ -236,6 +236,50 @@ test('search maps the type parameter to a project_type facet and rejects unknown
   assert.deepEqual(bad.json.error.details.known, ['mod', 'resourcepack', 'shader']);
 });
 
+test('search supports client, singleplayer and tag alias environment facets', async () => {
+  const client = await request('/api/modrinth/search?q=sodium&type=mod&side=client');
+  assert.equal(client.status, 200);
+  assert.equal(client.json.side, 'client');
+  assert.deepEqual(modrinth.calls.search.at(-1).options.facets, [
+    ['project_type:mod'],
+    ['client_side:required', 'client_side:optional'],
+  ]);
+
+  const single = await request('/api/modrinth/search?q=sodium&type=mod&side=singleplayer');
+  assert.equal(single.status, 200);
+  assert.equal(single.json.side, 'singleplayer');
+  assert.deepEqual(modrinth.calls.search.at(-1).options.facets, [
+    ['project_type:mod'],
+    ['client_side:required', 'client_side:optional', 'server_side:required', 'server_side:optional'],
+  ]);
+
+  const tagAlias = await request('/api/modrinth/search?q=sodium&type=mod&tag=client');
+  assert.equal(tagAlias.status, 200);
+  assert.equal(tagAlias.json.side, 'client');
+  assert.deepEqual(modrinth.calls.search.at(-1).options.facets, [
+    ['project_type:mod'],
+    ['client_side:required', 'client_side:optional'],
+  ]);
+
+  const multi = await request('/api/modrinth/search?q=sodium&type=mod&tag=client,singleplayer');
+  assert.equal(multi.status, 200);
+  assert.equal(multi.json.side, 'client,singleplayer');
+  assert.deepEqual(modrinth.calls.search.at(-1).options.facets, [
+    ['project_type:mod'],
+    ['client_side:required', 'client_side:optional', 'server_side:required', 'server_side:optional'],
+  ]);
+
+  const all = await request('/api/modrinth/search?q=sodium&type=mod&tag=all');
+  assert.equal(all.status, 200);
+  assert.equal(all.json.side, null);
+  assert.deepEqual(modrinth.calls.search.at(-1).options.facets, [['project_type:mod']]);
+
+  const bad = await request('/api/modrinth/search?q=sodium&type=mod&side=bogus');
+  assert.equal(bad.status, 400);
+  assert.equal(bad.json.error.code, 'INVALID_SEARCH_SIDE');
+  assert.ok(bad.json.error.details.known.includes('singleplayer'));
+});
+
 test('search defaults to popular downloads for an empty query and forwards index', async () => {
   const popular = await request('/api/modrinth/search?q=');
   assert.equal(popular.status, 200);

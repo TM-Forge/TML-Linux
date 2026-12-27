@@ -2573,6 +2573,19 @@ function currentModSide() {
   return instancesState.detail?.type === 'server' ? 'server' : 'client';
 }
 
+function currentModTag() {
+  const select = document.getElementById('modSearchTag');
+  const value = select?.value || 'auto';
+  if (value === 'auto') return currentModSide();
+  return value;
+}
+
+function modMatchesTag(project, tag) {
+  if (!tag || tag === 'all') return true;
+  if (tag === 'singleplayer') return modSupportsSide(project, 'client') || modSupportsSide(project, 'server');
+  return modSupportsSide(project, tag);
+}
+
 function modSideWarning(project, side = currentModSide()) {
   if (side === 'server' && modSupportsSide(project, 'client') && modSideValue(project, 'server') === 'unsupported') {
     return 'Client-only mod detected in a server. It may not work here.';
@@ -4864,20 +4877,24 @@ function projectAlreadyInstalled(projectId,kind){
   return (instancesState.checks[kind]??[]).some(item=>item.projectId===projectId&&item.status!=='unmatched');
 }
 
-const SEARCH_PAGE_SIZE = 20;
-const SEARCH_FETCH_LIMIT = 100;
+const SEARCH_PAGE_SIZE = 100;
 const SEARCH_MAX_RESULTS = 10000;
 
-const searchState = {
-  mods: { query: '', page: 1, hits: [], total: 0, loaded: 0, loading: false, controller: null },
-  rp: { query: '', page: 1, hits: [], total: 0, loaded: 0, loading: false, controller: null },
-  sp: { query: '', page: 1, hits: [], total: 0, loaded: 0, loading: false, controller: null },
-};
+function emptySearchState() {
+  return {
+    query: '', page: 1, pages: new Map(), hits: [], total: 0,
+    loading: false, pageLoading: false, controller: null,
+  };
+}
+const searchState = { mods: emptySearchState(), rp: emptySearchState(), sp: emptySearchState() };
 
 function searchConfig(panel) {
   const version = instancesState.detail?.minecraftVersion ?? '';
   if (panel === 'mods') {
-    return { type: 'mod', kind: 'mods', game: version, loader: 'fabric', side: currentModSide() };
+    const cfg = { type: 'mod', kind: 'mods', game: version, loader: 'fabric' };
+    const tag = currentModTag();
+    if (tag && tag !== 'all') cfg.side = tag;
+    return cfg;
   }
   return panel === 'sp'
     ? { type: 'shader', kind: 'shaderpacks', game: version }
@@ -4888,7 +4905,7 @@ function buildSearchUrl(cfg, query, offset) {
   const params = new URLSearchParams({
     q: query,
     type: cfg.type,
-    limit: String(SEARCH_FETCH_LIMIT),
+    limit: String(SEARCH_PAGE_SIZE),
     offset: String(offset),
   });
   if (cfg.game) params.set('game', cfg.game);
@@ -4897,41 +4914,37 @@ function buildSearchUrl(cfg, query, offset) {
   return `/api/modrinth/search?${params.toString()}`;
 }
 
-// Modrinth caps one search response at 100 hits. Pull every page it exposes so
-// the pager works over the whole result set instead of a truncated preview.
-async function fetchAllSearchHits(cfg, query, signal, onProgress) {
+// Fetch one page (up to 100 hits) at a time: the first 100 are rendered
+// immediately and later pages are loaded on demand when the pager is used.
+async function fetchSearchPage(cfg, query, offset, signal) {
+  const data = await fetchJson(buildSearchUrl(cfg, query, offset), { signal });
   const hits = [];
   const seen = new Set();
-  let total = 0;
-  let offset = 0;
-  for (;;) {
-    const data = await fetchJson(buildSearchUrl(cfg, query, offset), { signal });
-    if (offset === 0) {
-      const value = Number(data.total);
-      total = Number.isFinite(value) && value > 0 ? value : 0;
-    }
-    const batch = Array.isArray(data.hits) ? data.hits : [];
-    for (const hit of batch) {
-      if (!hit || typeof hit.projectId !== 'string' || seen.has(hit.projectId)) continue;
-      seen.add(hit.projectId);
-      hits.push(hit);
-    }
-    offset += batch.length;
-    const target = Math.min(total, SEARCH_MAX_RESULTS);
-    onProgress?.(hits.length, target);
-    if (batch.length === 0 || hits.length >= target || offset >= SEARCH_MAX_RESULTS) break;
+  for (const hit of Array.isArray(data.hits) ? data.hits : []) {
+    if (!hit || typeof hit.projectId !== 'string' || seen.has(hit.projectId)) continue;
+    seen.add(hit.projectId);
+    hits.push(hit);
   }
-  return { hits, total };
+  const total = Number(data.total);
+  return {
+    hits,
+    total: Number.isFinite(total) && total > 0 ? Math.min(total, SEARCH_MAX_RESULTS) : 0,
+  };
 }
 
 function filterCompatibleHits(panel, hits) {
   const version = instancesState.detail?.minecraftVersion;
-  const side = panel === 'mods' ? currentModSide() : '';
+  const tag = panel === 'mods' ? currentModTag() : '';
   return hits.filter((hit) => {
     if (!Array.isArray(hit.gameVersions) || !hit.gameVersions.includes(version)) return false;
-    if (panel === 'mods' && !modSupportsSide(hit, side)) return false;
+    if (panel === 'mods' && !modMatchesTag(hit, tag)) return false;
     return true;
   });
+}
+
+function searchPageCount(state) {
+  const total = Math.max(state.total, state.hits.length);
+  return Math.max(1, Math.ceil(total / SEARCH_PAGE_SIZE));
 }
 
 function searchPageWindow(current, count) {
@@ -4951,15 +4964,15 @@ function searchPageWindow(current, count) {
 }
 
 function renderSearchPager(panel) {
-  const cfg = SEARCH_PANELS[panel];
   const state = searchState[panel];
-  const total = state.hits.length;
+  const total = Math.max(state.total, state.hits.length);
   const start = (state.page - 1) * SEARCH_PAGE_SIZE;
+  const end = Math.min(start + state.hits.length, total);
   const pager = document.createElement('div');
   pager.className = 'search-pager';
   pager.appendChild(makeText('p', 'search-pager-info',
-    `Showing ${start + 1}–${Math.min(start + SEARCH_PAGE_SIZE, total)} of ${total.toLocaleString()}`));
-  const pageCount = Math.max(1, Math.ceil(total / SEARCH_PAGE_SIZE));
+    `Showing ${end > 0 ? start + 1 : 0}–${end} of ${total.toLocaleString()}${state.pageLoading ? ' · loading…' : ''}`));
+  const pageCount = searchPageCount(state);
   if (pageCount <= 1) return pager;
 
   const nav = document.createElement('div');
@@ -4968,13 +4981,12 @@ function renderSearchPager(panel) {
     const button = makeText('button', current ? 'search-page is-current' : 'search-page', label);
     button.type = 'button';
     if (aria) button.setAttribute('aria-label', aria);
-    button.disabled = disabled;
+    button.disabled = disabled || state.pageLoading;
     if (!current && !disabled) {
-      button.addEventListener('click', () => {
+      button.addEventListener('click', async () => {
         if (searchState[panel].page === page) return;
-        searchState[panel].page = page;
-        renderSearchPage(panel);
-        document.getElementById(cfg.results)?.scrollIntoView({ block: 'nearest' });
+        await loadSearchPage(panel, page);
+        document.getElementById(SEARCH_PANELS[panel].results)?.scrollIntoView({ block: 'nearest' });
       });
     }
     nav.appendChild(button);
@@ -4999,7 +5011,18 @@ function renderSearchPage(panel) {
   const results = document.getElementById(cfg.results);
   if (!results) return;
   results.replaceChildren();
+  if (state.pageLoading && !state.pages.has(state.page)) {
+    results.appendChild(makeText('p', 'muted', `Loading page ${state.page}…`));
+    results.hidden = false;
+    return;
+  }
   if (state.hits.length === 0) {
+    if (state.total > 0 && state.page > 1) {
+      results.appendChild(makeText('p', 'muted', 'No compatible entries on this page.'));
+      results.hidden = false;
+      results.appendChild(renderSearchPager(panel));
+      return;
+    }
     const popular = state.query === '';
     const label = panel === 'mods'
       ? (popular ? 'No compatible mods right now.' : `No compatible mods found for “${state.query}”`)
@@ -5008,14 +5031,41 @@ function renderSearchPage(panel) {
     results.hidden = false;
     return;
   }
-  const pageCount = Math.max(1, Math.ceil(state.hits.length / SEARCH_PAGE_SIZE));
-  if (state.page > pageCount) state.page = pageCount;
-  const start = (state.page - 1) * SEARCH_PAGE_SIZE;
-  for (const hit of state.hits.slice(start, start + SEARCH_PAGE_SIZE)) {
+  for (const hit of state.hits) {
     results.appendChild(modResultRow(hit, { kind: searchConfig(panel).kind }));
   }
   results.appendChild(renderSearchPager(panel));
   results.hidden = false;
+}
+
+async function loadSearchPage(panel, page) {
+  const state = searchState[panel];
+  if (!state.controller) return;
+  state.page = page;
+  if (state.pages.has(page)) {
+    state.hits = state.pages.get(page);
+    renderSearchPage(panel);
+    return;
+  }
+  state.pageLoading = true;
+  state.hits = [];
+  renderSearchPage(panel);
+  try {
+    const data = await fetchSearchPage(
+      searchConfig(panel), state.query, (page - 1) * SEARCH_PAGE_SIZE, state.controller.signal
+    );
+    if (state.controller?.signal.aborted) return;
+    const filtered = filterCompatibleHits(panel, data.hits);
+    state.pages.set(page, filtered);
+    if (state.page === page) state.hits = filtered;
+    state.pageLoading = false;
+    renderSearchPage(panel);
+  } catch (err) {
+    if (err?.name === 'AbortError' || state.controller?.signal.aborted) return;
+    state.pageLoading = false;
+    renderSearchPage(panel);
+    toast(err.message, { error: true });
+  }
 }
 
 async function runBrowseSearch(panel, query) {
@@ -5030,32 +5080,32 @@ async function runBrowseSearch(panel, query) {
   state.controller = controller;
   state.query = query;
   state.page = 1;
+  state.pages.clear();
   state.hits = [];
   state.total = 0;
-  state.loaded = 0;
   state.loading = true;
+  state.pageLoading = false;
   errorBox.hidden = true;
   results.hidden = false;
   results.replaceChildren(makeText('p', 'muted', query === '' ? 'Loading popular…' : 'Searching…'));
 
+  // Installed-mod checks can take longer than Modrinth itself; never delay
+  // search results for them. Re-render when the check finishes so INSTALLED
+  // badges appear once available.
+  Promise.resolve()
+    .then(() => ensureSearchCheck(cfg.kind))
+    .then(() => { if (!controller.signal.aborted && !state.loading) renderSearchPage(panel); })
+    .catch(() => {});
+
   try {
-    await ensureSearchCheck(cfg.kind);
+    const data = await fetchSearchPage(searchConfig(panel), query, 0, controller.signal);
     if (controller.signal.aborted) return;
-    const { hits, total } = await fetchAllSearchHits(
-      searchConfig(panel), query, controller.signal,
-      (loaded, target) => {
-        if (controller.signal.aborted) return;
-        state.loaded = loaded;
-        state.total = target;
-        results.replaceChildren(makeText('p', 'muted', `Loading… ${loaded}/${target}`));
-      },
-    );
-    if (controller.signal.aborted) return;
-    state.hits = filterCompatibleHits(panel, hits);
-    state.total = total;
-    state.loaded = state.hits.length;
+    const filtered = filterCompatibleHits(panel, data.hits);
+    state.total = data.total;
+    state.pages.set(1, filtered);
+    state.hits = filtered;
     state.loading = false;
-    state.controller = null;
+    state.pageLoading = false;
     renderSearchPage(panel);
   } catch (err) {
     if (err?.name === 'AbortError' || controller.signal.aborted) return;
@@ -5371,6 +5421,10 @@ function setupModSearch() {
     const input = document.getElementById('modSearchInput');
     runModSearch(input.value.trim());
   });
+  document.getElementById('modSearchTag')?.addEventListener('change', () => {
+    const input = document.getElementById('modSearchInput');
+    runModSearch(input ? input.value.trim() : '');
+  });
   document.getElementById('modCheckBtn')?.addEventListener('click', () =>
     runInstanceCheck(['mods'], { render: renderMods })
   );
@@ -5391,10 +5445,11 @@ function clearSearchResults(panel) {
     state.controller = null;
     state.query = '';
     state.page = 1;
+    state.pages.clear();
     state.hits = [];
     state.total = 0;
-    state.loaded = 0;
     state.loading = false;
+    state.pageLoading = false;
   }
   if (results) {
     results.replaceChildren();
