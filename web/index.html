@@ -197,14 +197,11 @@
               </form>
               <div class="mod-search-filters">
                 <label for="modSearchTag">TAG</label>
-                <select id="modSearchTag" class="mod-tag-select" aria-label="Mod tag filter">
-                  <option value="auto">Auto (instance side)</option>
-                  <option value="client">Client / Singleplayer</option>
-                  <option value="singleplayer">Singleplayer (client or server)</option>
+                <select id="modSearchTag" class="mod-tag-select" disabled aria-label="Mod tag locked to the instance type">
+                  <option value="client">Singleplayer / Client</option>
                   <option value="server">Server</option>
-                  <option value="all">All sides</option>
                 </select>
-                <span class="muted small">Filters Modrinth by client/singleplayer/server environment</span>
+                <span class="muted small">Locked by instance type</span>
               </div>
               <p class="muted small import-error" id="modSearchError" hidden></p>
               <div class="mod-results" id="modResults" hidden></div>

@@ -1154,6 +1154,12 @@ input[type="file"]:focus {
   border-color: rgba(255, 192, 97, 0.6);
 }
 
+.mod-tag-select:disabled {
+  opacity: 1;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;

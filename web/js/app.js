@@ -1168,6 +1168,7 @@ function renderInstanceDetail() {
   const instance = instancesState.detail;
   if (!instance) return;
   const isServer = instance.type === 'server';
+  syncModTagLock();
 
   document.getElementById('instanceTitle').textContent = instance.name;
   document.getElementById('instanceSubtitle').textContent =
@@ -2574,15 +2575,16 @@ function currentModSide() {
 }
 
 function currentModTag() {
+  return currentModSide();
+}
+
+function syncModTagLock() {
   const select = document.getElementById('modSearchTag');
-  const value = select?.value || 'auto';
-  if (value === 'auto') return currentModSide();
-  return value;
+  if (select) select.value = currentModSide();
 }
 
 function modMatchesTag(project, tag) {
   if (!tag || tag === 'all') return true;
-  if (tag === 'singleplayer') return modSupportsSide(project, 'client') || modSupportsSide(project, 'server');
   return modSupportsSide(project, tag);
 }
 
@@ -5421,10 +5423,6 @@ function setupModSearch() {
     const input = document.getElementById('modSearchInput');
     runModSearch(input.value.trim());
   });
-  document.getElementById('modSearchTag')?.addEventListener('change', () => {
-    const input = document.getElementById('modSearchInput');
-    runModSearch(input ? input.value.trim() : '');
-  });
   document.getElementById('modCheckBtn')?.addEventListener('click', () =>
     runInstanceCheck(['mods'], { render: renderMods })
   );
@@ -5464,6 +5462,7 @@ function clearSearchResults(panel) {
 function ensureDefaultSearch(panel) {
   const cfg = SEARCH_PANELS[panel];
   if (!cfg) return;
+  if (panel === 'mods') syncModTagLock();
   const results = document.getElementById(cfg.results);
   const errorBox = document.getElementById(cfg.error);
   if (!results || !errorBox) return;
