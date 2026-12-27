@@ -1168,7 +1168,6 @@ function renderInstanceDetail() {
   const instance = instancesState.detail;
   if (!instance) return;
   const isServer = instance.type === 'server';
-  syncModTagLock();
 
   document.getElementById('instanceTitle').textContent = instance.name;
   document.getElementById('instanceSubtitle').textContent =
@@ -2576,11 +2575,6 @@ function currentModSide() {
 
 function currentModTag() {
   return currentModSide();
-}
-
-function syncModTagLock() {
-  const select = document.getElementById('modSearchTag');
-  if (select) select.value = currentModSide();
 }
 
 function modMatchesTag(project, tag) {
@@ -5462,7 +5456,6 @@ function clearSearchResults(panel) {
 function ensureDefaultSearch(panel) {
   const cfg = SEARCH_PANELS[panel];
   if (!cfg) return;
-  if (panel === 'mods') syncModTagLock();
   const results = document.getElementById(cfg.results);
   const errorBox = document.getElementById(cfg.error);
   if (!results || !errorBox) return;

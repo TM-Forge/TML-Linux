@@ -1124,42 +1124,6 @@ input[type="file"]:focus {
   min-width: 0;
 }
 
-.mod-search-filters {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 8px;
-  font-size: 12px;
-}
-
-.mod-search-filters label {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
-
-.mod-tag-select {
-  padding: 7px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-2);
-  color: var(--text);
-  font-family: var(--mono);
-  font-size: 12px;
-}
-
-.mod-tag-select:focus {
-  outline: none;
-  border-color: rgba(255, 192, 97, 0.6);
-}
-
-.mod-tag-select:disabled {
-  opacity: 1;
-  color: var(--muted);
-  cursor: not-allowed;
-}
-
 .modal-backdrop {
   position: fixed;
   inset: 0;

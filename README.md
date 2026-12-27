@@ -11,7 +11,6 @@ TML-Linux มี backend Node.js และหน้าเว็บสำหร�
 - จัดการ instance Minecraft พร้อม instance ในตัวและ import/export
 - ติดตั้ง Fabric, Fabric API และ mod จาก Modrinth
 - ค้นหา mod แบบโหลดทีละหน้า: แสดงผล 100 รายการแรกทันทีและโหลดหน้าถัดไปเมื่อกดเปลี่ยนหน้า
-- ช่อง TAG ถูกล็อกตามชนิด instance: client = Singleplayer / Client, server = Server
 - ตรวจหา/จัดการ Java runtime และติดตั้ง Minecraft
 - ระบบล็อกอิน Microsoft/Entra พร้อม token store
 - จัดการเกมเซิร์ฟเวอร์
