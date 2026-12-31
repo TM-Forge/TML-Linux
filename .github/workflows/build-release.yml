@@ -49,7 +49,15 @@ jobs:
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           name: TML-Linux ${{ env.APP_VERSION }}
-          generate_release_notes: true
+          # Never regenerate notes here: the action also passes
+          # generate_release_notes to updateRelease, and GitHub appends the
+          # result to the existing body, so one line was added per build
+          # (v1.0.0 ended up with 13-46 identical Full Changelog lines).
+          # A static body is replaced on every run instead of growing.
+          body: |
+            TML — Time Mini Launcher: Node.js backend and web UI to install, manage and launch Minecraft Java instances; the desktop window comes from the shared TMA runtime.
+
+            **Full Changelog**: https://github.com/TM-Forge/TML-Linux/commits/${{ env.RELEASE_TAG }}
           files: |
             tml-linux-${{ env.APP_VERSION }}.tar.gz
             tml-linux-${{ env.APP_VERSION }}.tar.gz.sha256
