@@ -38,13 +38,12 @@ TML-Linux มี backend Node.js และหน้าเว็บสำหร�
 
 ```bash
 ./setup               # ตัวติดตั้ง TME/TSL บน TMR (หน้าตาแบบ TMG/TMA)
-TMFORGE_CLI_INSTALL=1 ./install.sh   # โหมด CLI/headless
 ~/TM-Forge/TML/run-tml.sh
 ```
 
-`install.sh` ติดตั้ง desktop entry ไว้ที่ `~/.local/share/applications/tml.desktop` (พร้อมไอคอนใน `~/.local/share/icons/hicolor/scalable/apps/tml.svg`) โดยชี้ `Exec` มาที่ตำแหน่งที่ติดตั้งจริง ทำให้ค้นหาเจอในเมนูแอป (Super)
+`setup` (Linux) เป็นตัวสร้าง shortcut ทั้งสอง: **Start Menu** → `~/.local/share/applications/tml.desktop` และ **Desktop** → `$XDG_DESKTOP_DIR/TML.desktop` (ค่าเริ่มต้น `~/Desktop/TML.desktop`)
 
-`install.sh` ยังติดตั้ง Node.js ล่าสุดผ่าน `dnf install -y nodejs` ให้ด้วย (ต้องยืนยันสิทธิ์ผู้ดูแลระบบ)
+ต้องมี Node.js 18.17+ ติดตั้งอยู่ก่อน (launcher จะฟ้องถ้าไม่มี) — ไม่มี `install.sh` แล้ว
 
 ตัว launcher จะเริ่มเซิร์ฟเวอร์ Node รอ `/api/health` แล้วเปิดหน้าต่าง TMA ด้วย `--app-id TML --size 1280x720 --open-url`
 
@@ -61,7 +60,7 @@ workflow ของ GitHub Actions จะติดตั้ง Node.js ดึง 
 
 ## asset ของ release
 
-`tml-linux-<version>.tar.gz` มี bundle `tml-<version>/` ที่รันได้ ประกอบด้วย TMA runtime, `src/`, `web/`, metadata, launcher, ไฟล์ desktop, `setup` (ตัวติดตั้ง TME/TSL บน TMR หน้าตาแบบ TMG/TMA) และ `install.sh` สำหรับติดตั้งไปที่ `~/TM-Forge/TML`
+`tml-linux-<version>.tar.gz` มี bundle `tml-<version>/` ที่รันได้ ประกอบด้วย TMA runtime, `src/`, `web/`, metadata, launcher, ไฟล์ desktop, และ `setup` (ตัวติดตั้ง TME/TSL บน TMR หน้าตาแบบ TMG/TMA)
 
 ## การตั้งค่า
 

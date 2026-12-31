@@ -66,8 +66,6 @@ cp "$TMFORGE_SCRIPTS/app-process.cjs" "$TMFORGE_SCRIPTS/managed_app_lifecycle.sh
 
 chmod +x "$OUT/run-tml.sh" "$OUT/tma"
 
-cp "$ROOT/install.sh" "$OUT/install.sh"
-chmod +x "$OUT/install.sh"
 SETUP_TEMPLATE="$("$ROOT/scripts/fetch_tmr_setup.sh")"
 node "$ROOT/scripts/build-bundle-setup.cjs" --template "$SETUP_TEMPLATE" --out "$OUT/setup" \
   --name TML --title TML --version "$VER" --app-id tml --launcher run-tml.sh \
@@ -84,4 +82,4 @@ printf '\n  folder    %s  (%s)\n' "$OUT"   "$(du -sh --apparent-size "$OUT" | cu
 printf '  tarball   %s  (%s)\n' "$DIST/$NAME.tar.gz" "$(du -sh "$DIST/$NAME.tar.gz" | cut -f1)"
 printf '\nOn the other machine:\n'
 printf '  1. untar, then run:      ./run-tml.sh\n'
-printf '  2. run ./install.sh to install ~/TM-Forge/TML and its desktop entry\n'
+printf '  2. run ./setup to install ~/TM-Forge/TML and its desktop entry\n'
