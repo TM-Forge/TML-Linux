@@ -754,9 +754,17 @@ function instanceCard(instance) {
   play.type = 'button';
   play.addEventListener('click', async () => {
     play.disabled = true;
+    const stopping = instance.running;
+    // Say something while the shutdown runs: a silent disabled button is what
+    // reads as "stuck" even when the backend is working.
+    play.textContent = stopping ? 'STOPPING…' : 'STARTING…';
     try {
-      if (instance.running) {
-        await postJson(`/api/instances/${instance.id}/stop`);
+      if (stopping) {
+        // The backend bounds the shutdown itself; the timeout only guarantees
+        // the button cannot stay wedged if the response never arrives.
+        await postJson(`/api/instances/${instance.id}/stop`, undefined, {
+          signal: AbortSignal.timeout(45000),
+        });
         toast(`${instance.name} stopped`);
       } else {
         await launchWithProgress(instance.id, instance.name);
@@ -764,8 +772,14 @@ function instanceCard(instance) {
       }
       await loadInstances({ silent: true });
     } catch (err) {
-      toast(err.message, { error: true });
+      const timedOut = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+      toast(
+        timedOut ? `${instance.name} did not answer — refresh to check its status` : err.message,
+        { error: true },
+      );
       play.disabled = false;
+      play.textContent = stopping ? 'STOP' : 'PLAY';
+      if (timedOut) await loadInstances({ silent: true }).catch(() => {});
     }
   });
 
@@ -846,9 +860,15 @@ function serverCard(server) {
   toggle.type = 'button';
   toggle.addEventListener('click', async () => {
     toggle.disabled = true;
+    const stopping = server.running;
+    toggle.textContent = stopping ? 'STOPPING…' : 'STARTING…';
     try {
-      if (server.running) {
-        await postJson(`/api/servers/${encodeURIComponent(server.id)}/stop`);
+      if (stopping) {
+        // The backend bounds the shutdown itself; the timeout only guarantees
+        // the button cannot stay wedged if the response never arrives.
+        await postJson(`/api/servers/${encodeURIComponent(server.id)}/stop`, undefined, {
+          signal: AbortSignal.timeout(60000),
+        });
         toast(`${server.name} stopped`);
       } else {
         await postJson(`/api/servers/${encodeURIComponent(server.id)}/start`);
@@ -856,11 +876,19 @@ function serverCard(server) {
       }
       await loadServers({ silent: true });
     } catch (err) {
-      toast(err.message, { error: true });
-      if (err.code === 'EULA_NOT_ACCEPTED') location.hash = `#instance/${encodeURIComponent(server.id)}`;
+      const timedOut = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+      if (timedOut) {
+        toast(`${server.name} did not answer — refresh to check its status`, { error: true });
+      } else {
+        toast(err.message, { error: true });
+        if (err.code === 'EULA_NOT_ACCEPTED') location.hash = `#instance/${encodeURIComponent(server.id)}`;
+      }
       await loadServers({ silent: true }).catch(() => {});
     } finally {
-      toggle.disabled = false;
+      if (toggle.isConnected) {
+        toggle.disabled = false;
+        toggle.textContent = stopping ? 'STOP' : 'START';
+      }
     }
   });
 

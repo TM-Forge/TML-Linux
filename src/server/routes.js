@@ -850,7 +850,10 @@ function registerInstanceRoutes(router, config, logger, instance, session = null
     return {
       body: {
         instanceId: result.id,
-        running: false,
+        // Only claim the instance is gone when the process actually exited; the
+        // UI re-reads the list right after, so an honest flag keeps it in sync.
+        running: result.stopped !== true,
+        forced: result.forced === true,
         code: result.code ?? null,
         signal: result.signal ?? null,
       },

@@ -17,6 +17,33 @@ import { validateInstanceMeta, validateInstanceName, validateInstanceId } from '
 
 const CONSOLE_MAX_LINES = 2000;
 
+// A game can hang inside its own shutdown hook. Minecraft has been seen stuck
+// after "Stopping!" for hours with its CPU still busy, and `handle.exited` then
+// never settles: the stop request never answers, the UI button stays disabled
+// for good and the process can only be removed by SIGKILL. Bound every wait and
+// escalate so stop always returns. Overridable for tests.
+const STOP_TERM_MS = 15_000;
+const STOP_KILL_MS = 5_000;
+const PLAYTIME_DRAIN_MS = 5_000;
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function raceWithTimeout(promise, ms) {
+  let timer = null;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve(null), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function notFound(id) {
   return new NotFoundError(`Instance not found: ${id}`, {
     code: 'INSTANCE_NOT_FOUND',
@@ -55,6 +82,8 @@ export function createInstanceManager(options = {}) {
   const consoleGenerations = new Map();
   const defaultJvmArgsCache = new Map();
   let playtimeQueue = Promise.resolve();
+  const stopTermMs = Number.isFinite(options.stopTermMs) ? options.stopTermMs : STOP_TERM_MS;
+  const stopKillMs = Number.isFinite(options.stopKillMs) ? options.stopKillMs : STOP_KILL_MS;
 
   function consoleFor(id) {
     let entry = consoles.get(id);
@@ -413,10 +442,26 @@ export function createInstanceManager(options = {}) {
       });
     }
     handle.kill(signal);
-    const result = await handle.exited;
-    await playtimeQueue;
-    logger?.info('instance stopped', { id, code: result?.code ?? null, signal: result?.signal ?? null });
-    return { id, stopped: true, ...result };
+    let result = await raceWithTimeout(handle.exited, stopTermMs);
+    let forced = false;
+    if (!result) {
+      // Graceful shutdown never finished — the game is stuck in its own hooks.
+      // Without this escalation the request waited on `handle.exited` forever
+      // and the STOP button stayed disabled while the process kept running.
+      forced = true;
+      handle.kill('SIGKILL');
+      result = await raceWithTimeout(handle.exited, stopKillMs);
+    }
+    // Playtime bookkeeping must not hold the response either.
+    await Promise.race([playtimeQueue, sleep(PLAYTIME_DRAIN_MS)]);
+    logger?.info('instance stopped', {
+      id,
+      code: result?.code ?? null,
+      signal: result?.signal ?? null,
+      forced,
+    });
+    if (!result) return { id, stopped: false, forced, code: null, signal: null };
+    return { id, stopped: true, forced, ...result };
   }
 
   async function recordPlaytime(id, startedAt) {

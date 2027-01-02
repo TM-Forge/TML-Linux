@@ -477,3 +477,60 @@ test('playtime accumulates across sessions and status ticks live seconds', async
   assert.ok(meta.playSeconds >= 1, 'second session accumulates on top of the first');
   assert.ok(meta.lastPlayedAt, 'lastPlayedAt survives later sessions');
 });
+
+test('stop escalates to SIGKILL instead of waiting forever on a hung shutdown', async () => {
+  // Minecraft has been seen stuck after "Stopping!" for hours: SIGTERM is
+  // swallowed by the shutdown hook, `exited` never settles and the stop request
+  // never answers — which is what left the STOP button disabled for good.
+  const dir = tmpDir();
+  const signals = [];
+  let settle;
+  const exited = new Promise((resolve) => {
+    settle = resolve;
+  });
+  const launcher = {
+    calls: [],
+    handles: [],
+    async launch(version, opts) {
+      this.calls.push({ version, opts });
+      const handle = {
+        pid: 7700 + this.handles.length,
+        cwd: opts.gameDir,
+        kill: (signal = 'SIGTERM') => {
+          signals.push(signal);
+          if (signal === 'SIGKILL') {
+            setTimeout(() => settle({ code: null, signal: 'SIGKILL', error: null }), 0);
+          }
+        },
+        exited,
+      };
+      this.handles.push(handle);
+      return handle;
+    },
+  };
+  const installer = createFakeInstaller();
+  const fabric = createFakeFabric();
+  fabric.put('hung', { id: FABRIC_ID });
+  const manager = createInstanceManager({
+    instancesDir: dir,
+    launcher,
+    installer,
+    fabric,
+    stopTermMs: 80,
+    stopKillMs: 80,
+  });
+
+  await manager.create({ ...BASE, id: 'hung', minecraftVersion: '1.20.1' });
+  await manager.launch('hung');
+  assert.equal(manager.status('hung').running, true);
+
+  const startedAt = Date.now();
+  const result = await manager.stop('hung');
+  const elapsed = Date.now() - startedAt;
+
+  assert.equal(result.stopped, true, 'stop must report the process as gone');
+  assert.equal(result.forced, true, 'the graceful attempt must be reported as forced');
+  assert.deepEqual(signals, ['SIGTERM', 'SIGKILL'], 'SIGKILL is the escalation');
+  assert.ok(elapsed < 5000, `stop returned in ${elapsed}ms — it must never wait forever`);
+  assert.equal(manager.status('hung').running, false, 'the instance is released after a forced stop');
+});

@@ -19,6 +19,7 @@ const INSTALL_TIMEOUT_MS = 10 * 60_000;
 const START_SETTLE_MS = 1000;
 const STOP_GRACE_MS = 15_000;
 const STOP_TERM_MS = 5_000;
+const STOP_KILL_MS = 5_000;
 const SHUTDOWN_GRACE_MS = 3_000;
 const DONE_LINE_RE = /Done \(/;
 const DEFAULT_SERVER_PORT = 25565;
@@ -713,7 +714,9 @@ export function createGameServerManager(options = {}) {
       const term = await raceWithTimeout(handle.exited, STOP_TERM_MS);
       if (!term) {
         handle.proc.kill('SIGKILL');
-        await handle.exited;
+        // Even SIGKILL can lose a race with a process in uninterruptible I/O;
+        // never wait on it forever or the stop request (and the button) hangs.
+        await raceWithTimeout(handle.exited, STOP_KILL_MS);
       }
     }
     const result = lastExits.get(id) ?? { code: null, signal: null };
